@@ -12,6 +12,29 @@
 
 @implementation DragReceiverView
 
+- (void)drawRect:(NSRect)dirtyRect
+{
+	[super drawRect:dirtyRect];
+
+	NSRect dropRect = NSMakeRect(24, 62, NSWidth(self.bounds) - 48, 146);
+	NSBezierPath *outline = [NSBezierPath bezierPathWithRoundedRect:dropRect xRadius:11 yRadius:11];
+	[NSColor.controlBackgroundColor setFill];
+	[outline fill];
+	[NSColor.separatorColor setStroke];
+	CGFloat dash[] = {4, 3};
+	[outline setLineDash:dash count:2 phase:0];
+	[outline stroke];
+
+	if (@available(macOS 11.0, *)) {
+		NSImage *symbol = [NSImage imageWithSystemSymbolName:@"square.and.arrow.up" accessibilityDescription:nil];
+		NSImageSymbolConfiguration *configuration = [NSImageSymbolConfiguration configurationWithPointSize:24 weight:NSFontWeightRegular];
+		symbol = [symbol imageWithSymbolConfiguration:configuration];
+		NSSize size = symbol.size;
+		NSRect symbolRect = NSMakeRect(NSMidX(dropRect) - size.width / 2, 151, size.width, size.height);
+		[symbol drawInRect:symbolRect];
+	}
+}
+
 /*
  * These methods indicate that we support the given drag operation type
  */
@@ -36,14 +59,9 @@
 		return NO;
 	}
 	
-	NSArray * filenames = [sender.draggingPasteboard propertyListForType:NSFilenamesPboardType];
-	
-	id vc = [(AppDelegate*)NSApp.delegate mainViewController];
-	for (NSString * filename in filenames) {
-		[vc handleDraggedFilename:filename];
-	}
-	
-	return YES;
+	NSArray<NSString *> *filenames = [sender.draggingPasteboard propertyListForType:NSFilenamesPboardType];
+	ViewController *controller = [(AppDelegate *)NSApp.delegate mainViewController];
+	return [controller handleDraggedFilename:filenames.firstObject];
 }
 
 /*
@@ -52,12 +70,13 @@
 
 - (NSDragOperation)allowedDraggingOperationForSender:(id<NSDraggingInfo>)sender
 {
-	if ([sender.draggingPasteboard.types containsObject:NSFilenamesPboardType] ) {
-		if (sender.draggingSourceOperationMask & NSDragOperationCopy) {
-			return NSDragOperationCopy;
-		}
+	NSArray<NSString *> *filenames = [sender.draggingPasteboard propertyListForType:NSFilenamesPboardType];
+	NSString *extension = filenames.firstObject.pathExtension.lowercaseString;
+	if (filenames.count == 1 && ([extension isEqualToString:@"pkg"] || [extension isEqualToString:@"mobileconfig"]) &&
+		(sender.draggingSourceOperationMask & NSDragOperationCopy)) {
+		return NSDragOperationCopy;
 	}
-	
+
 	return NSDragOperationNone;
 }
 

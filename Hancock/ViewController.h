@@ -10,6 +10,7 @@
 
 @interface ViewController : NSViewController
 
+@property (nonatomic, weak) IBOutlet NSTextField * trustLabel;
 @property (nonatomic, weak) IBOutlet NSPopUpButton * popup;
 @property (nonatomic, weak) IBOutlet NSButton * unsignButton;
 @property (nonatomic, weak) IBOutlet NSButton * signButton;
@@ -18,7 +19,7 @@
 @property (nonatomic, strong) NSMutableArray * loadedIdentities;
 @property (nonatomic, readwrite) NSInteger spinCount;
 
-- (void)handleDraggedFilename:(NSString *)filename;
+- (BOOL)handleDraggedFilename:(NSString *)filename;
 
 @end
 

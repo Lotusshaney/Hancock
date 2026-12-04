@@ -11,6 +11,15 @@
 #import <Security/SecCode.h>
 #import "SecCodeSigner.h"
 
+@interface ViewController ()
+
+@property (nonatomic, weak) IBOutlet NSTextField *pickerHint;
+@property (nonatomic, weak) IBOutlet NSTextField *dropTitle;
+@property (nonatomic, weak) IBOutlet NSTextField *dropTypes;
+@property (nonatomic, strong) NSURL *pendingFileURL;
+
+@end
+
 @implementation ViewController
 
 /*
@@ -25,9 +34,13 @@
 	
 	[self.popup removeAllItems];
 	
-	self.title = @"Hancock - Signing Tool";
-	self.signButton.title = @"Sign...";
-	self.unsignButton.title = @"Unsign...";
+	self.title = @"Hancock";
+	self.signButton.title = @"Sign…";
+	self.signButton.keyEquivalent = @"\r";
+	self.unsignButton.title = @"Unsign…";
+	self.popup.target = self;
+	self.popup.action = @selector(updateTrustLabel);
+	[self.popup setAccessibilityLabel:@"Signing certificate"];
 	
 	[self validateButtons];
 	
@@ -53,6 +66,16 @@
 {
 	self.popup.enabled = self.popup.numberOfItems > 0;
 	self.signButton.enabled = self.popup.enabled;
+	self.unsignButton.enabled = !self.pendingFileURL ||
+		[self.pendingFileURL.pathExtension.lowercaseString isEqualToString:@"mobileconfig"];
+	[self updateTrustLabel];
+}
+
+- (void)updateTrustLabel
+{
+	NSMenuItem *item = self.popup.selectedItem;
+	self.trustLabel.stringValue = item ? (item.tag ? @"Trusted" : @"Not trusted") : @"";
+	self.trustLabel.textColor = item.tag ? NSColor.systemGreenColor : NSColor.systemOrangeColor;
 }
 
 /*
@@ -69,71 +92,84 @@ static NSOpenPanel * _CreateOpenPanel()
 	return openPanel;
 }
 
-/*
- * Sign... button action handler that prompts for a file and invokes the signFile:withIdentity: method
- */
+- (NSURL *)takePendingFile
+{
+	NSURL *fileURL = self.pendingFileURL;
+	if (fileURL) {
+		self.pendingFileURL = nil;
+		self.pickerHint.hidden = NO;
+		self.dropTitle.stringValue = @"Drop a package or configuration profile";
+		self.dropTitle.toolTip = nil;
+		self.dropTypes.stringValue = @"Packages (.pkg) can only be signed.";
+		[self validateButtons];
+	}
+	return fileURL;
+}
 
 - (IBAction)actionSignFile:(id)sender
 {
-	auto openPanel = _CreateOpenPanel();
+	if (!self.popup.enabled) {
+		return;
+	}
+
+	NSURL *fileURL = [self takePendingFile];
+	if (fileURL) {
+		[self signSelectedFile:fileURL];
+		return;
+	}
+
+	NSOpenPanel *openPanel = _CreateOpenPanel();
 	openPanel.title = @"Choose a file to sign";
-	
-	[openPanel beginSheetModalForWindow:NSApp.mainWindow completionHandler:^(NSModalResponse result) {
-		
-		if (result == NSFileHandlingPanelOKButton) {
-			// Make local ref so we can use them on a global queue without race condition
-			auto signFileURL = openPanel.URL;
-			
-			if (signFileURL != nil) {
-				
-				SecIdentityRef chosenIdentity = [self copySelectedIdentity];
-				
-				if (chosenIdentity != nullptr) {
-					
-					dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-						
-						[self startSpinning];
-						
-						[self signFile:signFileURL withIdentity:chosenIdentity];
-						
-						[self stopSpinning];
-						
-						CFRelease(chosenIdentity);
-					});
-				}
-			}
+	[openPanel beginSheetModalForWindow:self.view.window completionHandler:^(NSModalResponse result) {
+		if (result == NSModalResponseOK && openPanel.URL) {
+			[self signSelectedFile:openPanel.URL];
 		}
 	}];
 }
 
-/*
- * Unsign... button action handler that prompts for a file and invokes the unsignFile: method
- */
+- (void)signSelectedFile:(NSURL *)fileURL
+{
+	SecIdentityRef identity = [self copySelectedIdentity];
+	if (!identity) {
+		return;
+	}
+
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		[self startSpinning];
+		[self signFile:fileURL withIdentity:identity];
+		[self stopSpinning];
+		CFRelease(identity);
+	});
+}
 
 - (IBAction)actionUnsignFile:(id)sender
 {
-	auto openPanel = _CreateOpenPanel();
+	if (!self.unsignButton.enabled) {
+		return;
+	}
+
+	NSURL *fileURL = [self takePendingFile];
+	if (fileURL) {
+		[self unsignSelectedFile:fileURL];
+		return;
+	}
+
+	NSOpenPanel *openPanel = _CreateOpenPanel();
 	openPanel.title = @"Choose a file to unsign";
-	
-	[openPanel beginSheetModalForWindow:NSApp.mainWindow completionHandler:^(NSModalResponse result) {
-		
-		if (result == NSFileHandlingPanelOKButton) {
-			// Make local ref so we can use them on a global queue without race condition
-			auto fileURL = openPanel.URL;
-			
-			if (fileURL != nil) {
-				
-				dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-					
-					[self startSpinning];
-					
-					[self unsignFile:fileURL];
-					
-					[self stopSpinning];
-				});
-			}
+	[openPanel beginSheetModalForWindow:self.view.window completionHandler:^(NSModalResponse result) {
+		if (result == NSModalResponseOK && openPanel.URL) {
+			[self unsignSelectedFile:openPanel.URL];
 		}
 	}];
+}
+
+- (void)unsignSelectedFile:(NSURL *)fileURL
+{
+	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+		[self startSpinning];
+		[self unsignFile:fileURL];
+		[self stopSpinning];
+	});
 }
 
 /*
@@ -151,27 +187,21 @@ static NSOpenPanel * _CreateOpenPanel()
 	return (SecIdentityRef)CFBridgingRetain(self.loadedIdentities[chosenIndex]);
 }
 
-/*
- * External method that can be used to invoke the sign action on a filename we got elsewhere
- */
-
-- (void)handleDraggedFilename:(NSString *)filename
+- (BOOL)handleDraggedFilename:(NSString *)filename
 {
-	auto chosenIdentity = [self copySelectedIdentity];
-	
-	if (chosenIdentity != nullptr) {
-		
-		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-			
-			[self startSpinning];
-			
-			[self signFile:[NSURL fileURLWithPath:filename] withIdentity:chosenIdentity];
-			
-			[self stopSpinning];
-			
-			CFRelease(chosenIdentity);
-		});
+	NSString *extension = filename.pathExtension.lowercaseString;
+	BOOL isProfile = [extension isEqualToString:@"mobileconfig"];
+	if (!isProfile && ![extension isEqualToString:@"pkg"]) {
+		return NO;
 	}
+
+	self.pendingFileURL = [NSURL fileURLWithPath:filename];
+	self.pickerHint.hidden = YES;
+	self.dropTitle.stringValue = self.pendingFileURL.lastPathComponent;
+	self.dropTitle.toolTip = self.pendingFileURL.lastPathComponent;
+	self.dropTypes.stringValue = isProfile ? @"Choose Sign or Unsign" : @"Packages (.pkg) can only be signed.";
+	[self validateButtons];
+	return YES;
 }
 
 static NSString * const kStrCheckmark = @"✅";
@@ -300,6 +330,7 @@ static NSString * const kStrQuestion = @"❓";
 				if (![self.popup.itemTitles containsObject:title]) {
 					[self.loadedIdentities addObject:ident];
 					[self.popup addItemWithTitle:title];
+					self.popup.lastItem.tag = (result == kSecTrustResultProceed || result == kSecTrustResultUnspecified);
 				}
 			});
 		}

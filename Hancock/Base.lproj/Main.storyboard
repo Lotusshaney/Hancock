@@ -18,7 +18,7 @@
                                         <menuItem title="About Hancock" id="5kV-Vb-QxS">
                                             <modifierMask key="keyEquivalentModifierMask"/>
                                             <connections>
-                                                <action selector="orderFrontStandardAboutPanel:" target="Ady-hI-5gd" id="Exp-CZ-Vem"/>
+                                                <action selector="showAboutPanel:" target="Voe-Tx-rLC" id="Exp-CZ-Vem"/>
                                             </connections>
                                         </menuItem>
                                         <menuItem isSeparatorItem="YES" id="VOq-y0-SEH"/>
@@ -81,14 +81,14 @@
         <!--Window Controller-->
         <scene sceneID="R2V-B0-nI4">
             <objects>
-                <windowController id="B8D-0N-5wS" sceneMemberID="viewController">
+                <windowController id="B8D-0N-5wS" customClass="MainWindowController" sceneMemberID="viewController">
                     <window key="window" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" oneShot="NO" releasedWhenClosed="NO" showsToolbarButton="NO" visibleAtLaunch="NO" animationBehavior="default" id="IQv-IB-iLA">
                         <windowStyleMask key="styleMask" titled="YES" miniaturizable="YES"/>
                         <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
-                        <rect key="contentRect" x="196" y="240" width="480" height="102"/>
+                        <rect key="contentRect" x="196" y="240" width="540" height="300"/>
                         <rect key="screenRect" x="0.0" y="0.0" width="1680" height="1027"/>
-                        <value key="minSize" type="size" width="480" height="102"/>
-                        <value key="maxSize" type="size" width="480" height="102"/>
+                        <value key="minSize" type="size" width="540" height="300"/>
+                        <value key="maxSize" type="size" width="540" height="300"/>
                     </window>
                     <connections>
                         <segue destination="XfG-lQ-9wD" kind="relationship" relationship="window.shadowedContentViewController" id="cq2-FE-JQM"/>
@@ -103,15 +103,55 @@
             <objects>
                 <viewController id="XfG-lQ-9wD" customClass="ViewController" sceneMemberID="viewController">
                     <view key="view" id="m2S-Jp-Qdl">
-                        <rect key="frame" x="0.0" y="0.0" width="480" height="102"/>
+                        <rect key="frame" x="0.0" y="0.0" width="540" height="300"/>
                         <autoresizingMask key="autoresizingMask"/>
                         <subviews>
                             <customView fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="YaA-BW-kCg" customClass="DragReceiverView">
-                                <rect key="frame" x="0.0" y="0.0" width="480" height="102"/>
+                                <rect key="frame" x="0.0" y="0.0" width="540" height="300"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                             </customView>
+                            <textField fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="cert-label">
+                                <rect key="frame" x="24" y="256" width="200" height="20"/>
+                                <textFieldCell key="cell" title="Signing certificate" alignment="left">
+                                    <font key="font" metaFont="system"/>
+                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                    <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                            </textField>
+                            <textField fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="trust-label">
+                                <rect key="frame" x="410" y="229" width="106" height="20"/>
+                                <textFieldCell key="cell" title="" alignment="right">
+                                    <font key="font" metaFont="smallSystem"/>
+                                    <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                    <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                            </textField>
+                            <textField fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="drop-title">
+                                <rect key="frame" x="32" y="117" width="476" height="20"/>
+                                <textFieldCell key="cell" title="Drop a package or configuration profile" alignment="center" lineBreakMode="truncatingMiddle">
+                                    <font key="font" metaFont="systemBold"/>
+                                    <color key="textColor" name="labelColor" catalog="System" colorSpace="catalog"/>
+                                    <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                            </textField>
+                            <textField fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="drop-picker-hint">
+                                <rect key="frame" x="32" y="97" width="476" height="20"/>
+                                <textFieldCell key="cell" title="Or click Sign… or Unsign… to choose a file." alignment="center">
+                                    <font key="font" metaFont="smallSystem"/>
+                                    <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                    <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                            </textField>
+                            <textField fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="drop-types">
+                                <rect key="frame" x="32" y="77" width="476" height="20"/>
+                                <textFieldCell key="cell" title="Packages (.pkg) can only be signed." alignment="center">
+                                    <font key="font" metaFont="smallSystem"/>
+                                    <color key="textColor" name="secondaryLabelColor" catalog="System" colorSpace="catalog"/>
+                                    <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
+                                </textFieldCell>
+                            </textField>
                             <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2tu-eX-HI4">
-                                <rect key="frame" x="114" y="13" width="100" height="32"/>
+                                <rect key="frame" x="320" y="16" width="100" height="32"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                 <buttonCell key="cell" type="push" title="UnsignBtn" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="SDS-v2-UYd">
                                     <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -122,7 +162,7 @@
                                 </connections>
                             </button>
                             <button verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="YD9-1p-UoS">
-                                <rect key="frame" x="14" y="13" width="100" height="32"/>
+                                <rect key="frame" x="420" y="16" width="100" height="32"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                 <buttonCell key="cell" type="push" title="SignBtn" bezelStyle="rounded" alignment="center" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="JEH-Ec-ovE">
                                     <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
@@ -133,7 +173,7 @@
                                 </connections>
                             </button>
                             <popUpButton verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="LKY-Ct-a0m">
-                                <rect key="frame" x="18" y="58" width="445" height="26"/>
+                                <rect key="frame" x="20" y="226" width="385" height="26"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                                 <popUpButtonCell key="cell" type="push" title="Item 1" bezelStyle="rounded" alignment="left" lineBreakMode="truncatingTail" state="on" borderStyle="borderAndBezel" imageScaling="proportionallyDown" inset="2" selectedItem="7dI-j2-3pP" id="a9H-n6-2Xf">
                                     <behavior key="behavior" lightByBackground="YES" lightByGray="YES"/>
@@ -148,12 +188,16 @@
                                 </popUpButtonCell>
                             </popUpButton>
                             <progressIndicator wantsLayer="YES" horizontalHuggingPriority="750" verticalHuggingPriority="750" fixedFrame="YES" maxValue="100" bezeled="NO" indeterminate="YES" controlSize="small" style="spinning" translatesAutoresizingMaskIntoConstraints="NO" id="g3L-LW-J53">
-                                <rect key="frame" x="444" y="23" width="16" height="16"/>
+                                <rect key="frame" x="24" y="24" width="16" height="16"/>
                                 <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                             </progressIndicator>
                         </subviews>
                     </view>
                     <connections>
+                        <outlet property="pickerHint" destination="drop-picker-hint" id="drop-picker-outlet"/>
+                        <outlet property="dropTitle" destination="drop-title" id="drop-title-outlet"/>
+                        <outlet property="dropTypes" destination="drop-types" id="drop-types-outlet"/>
+                        <outlet property="trustLabel" destination="trust-label" id="trust-outlet"/>
                         <outlet property="popup" destination="LKY-Ct-a0m" id="vae-Ne-o1b"/>
                         <outlet property="signButton" destination="YD9-1p-UoS" id="jNq-sR-7XU"/>
                         <outlet property="spinner" destination="g3L-LW-J53" id="u4f-oS-q8P"/>

@@ -1,42 +1,56 @@
-> PSU MacAdmins Hackathon 2016   
-> ###### Award Winner  
-> Biggest time saver
+# Hancock
 
-![Hancock](./imgs/Hancock.png)
-
-
-## Hancock
-
-Hancock is a GUI tool for signing packages and mobileconfig files. First it looks through your keychain for all certificates that can be used to sign, then signs the files using the selected certificate.  
-
-It can also unsign mobileconfig files, giving the user the ability to then read or make changes to mobileconfig file already signed. 
+Hancock is a macOS app for signing flat installer packages (`.pkg`) and configuration profiles (`.mobileconfig`) with a signing identity from your Keychain. It can also remove a signature from a configuration profile so you can read or edit it.
 
 ## Requirements
-At least one certificate with a private key installed. This could be an Apple Developer certificate or as simple as a free Comodo email cert.  
 
-### Signing
-1. Select a valid certificate from the dropdown.
-![1](./imgs/SelectIdentity.png)
+- macOS 12 or later for the Universal 2 build, which runs on Apple silicon and Intel Macs.
+- To sign a file, install a suitable certificate and its private key in your Keychain. Use a Developer ID Installer identity to sign packages for distribution outside the Mac App Store.
+- Removing a profile signature requires no signing identity.
 
-2. Select the mobileconfig/pkg to sign by clicking **Sign...**. You are also able to drag and drop.
-![2](./imgs/DragNDrop.png)
+## Sign a package or profile
 
-3. You will get prompted to allow access to your keychain. Choose **Allow** or choose **Always Allow**, if you plan on using that certificate again.
-![3](./imgs/AllowPrompt.png)
+1. Choose a signing certificate from the menu. The trust label shows whether macOS trusts the selected certificate.
+2. Drop one file into the window, then click **Sign…**. You can also click **Sign…** with an empty drop area to open the file picker.
+3. If macOS asks for access to the private key, click **Allow**.
+4. Choose where to save the signed copy.
 
-4. Choose where you want to save the signed file.
+Dropping a file selects it and displays its name. Signing starts when you click **Sign…**.
 
-### Certificate Status
-Any certificate listed in the drop down can be used to sign. The icons tell you if the certificate is fully trusted by the system or not. 
-✅ Trusted by system. 
-⚠️ Not Trusted by system.
+## Remove a profile signature
 
-### Unsigning
+Drop a signed `.mobileconfig` file into the window and click **Unsign…**, or click **Unsign…** first to choose a profile. Select where to save the unsigned copy. Hancock supports signing `.pkg` files and signing or unsigning `.mobileconfig` files.
 
-If you want to make changes to a signed mobileconfig file, or it you want to view the contents you will need unsign the mobileconfig file first. This can be accomplished by clicking the **Unsign...** button and selecting the mobileconfig file to unsign.
-**_\*NOTE: Unsigning pkgs is not supported._**
+Hancock remembers the main window position between launches.
 
-## Acknowledgements
-This project was inspired Nick McSpadden's [Profilesigner](https://github.com/nmcspadden/ProfileSigner). A command line utility for signing mobileconfig files. If you're looking for a cli method I suggest you check it out.
+## Build a Universal 2 app
 
+With Xcode installed, run this from the repository root:
 
+```sh
+xcodebuild \
+  -project Hancock.xcodeproj \
+  -scheme Hancock \
+  -configuration Release \
+  -destination 'generic/platform=macOS' \
+  -derivedDataPath build/DerivedData \
+  ARCHS='arm64 x86_64' \
+  ONLY_ACTIVE_ARCH=NO \
+  MACOSX_DEPLOYMENT_TARGET=12.0 \
+  CODE_SIGN_IDENTITY=- \
+  build
+```
+
+The app bundle is at `build/DerivedData/Build/Products/Release/Hancock.app`. Verify that its executable contains both architectures:
+
+```sh
+lipo -archs build/DerivedData/Build/Products/Release/Hancock.app/Contents/MacOS/Hancock
+```
+
+This command builds an ad hoc-signed app for local use.
+
+## Credits
+
+Hancock won the **Biggest Time Saver** award at the 2016 PSU MacAdmins Hackathon and was inspired by Nick McSpadden’s [Profilesigner](https://github.com/nmcspadden/ProfileSigner).
+
+Updated in 2026 by Daniel Shane. See [LICENSE](LICENSE) for licensing terms.
